@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Django Admin | Add Ad-hoc Fields</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; margin: 0; background: #fff; color: #333; }
+
+  /* Header */
+  .header { background: #46738d; padding: 14px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { color: #f5d76e; font-size: 24px; font-weight: 400; margin: 0; }
+  .header .user-tools { color: #d9e5ec; font-size: 12px; letter-spacing: 0.3px; }
+  .header .user-tools a { color: #fff; text-decoration: underline; }
+  .header .user-tools b { color: #fff; }
+
+  /* Breadcrumb */
+  .breadcrumbs { background: #7fa8bf; padding: 10px 40px; font-size: 14px; }
+  .breadcrumbs a { color: #fff; text-decoration: none; }
+  .breadcrumbs a:hover { text-decoration: underline; }
+  .breadcrumbs .current { color: #dbe9f0; }
+
+  /* Content */
+  .content { padding: 30px 40px; max-width: 900px; }
+  .content h2 { font-weight: 400; color: #666; font-size: 22px; margin-bottom: 30px; }
+
+  .field-row { display: flex; padding: 18px 0; border-bottom: 1px solid #eee; align-items: flex-start; }
+  .field-label { width: 220px; flex-shrink: 0; font-weight: 700; font-size: 14px; padding-top: 8px; }
+  .field-body { flex: 1; max-width: 480px; }
+
+  input[type=text], input[type=email], select {
+    width: 100%; padding: 8px; font-size: 14px; border: 1px solid #ccc; border-radius: 2px;
+  }
+  input:focus, select:focus { border-color: #3a7fb5; outline: none; box-shadow: 0 0 3px rgba(58,127,181,0.5); }
+  input:disabled { background: #f2f2f2; color: #888; }
+  .help-text { color: #999; font-size: 12px; margin-top: 6px; }
+  .err { color: #c0392b; font-size: 12px; margin-top: 4px; display: none; }
+
+  .tag-chip { display: inline-flex; align-items: center; gap: 6px; background: #e8eff3; border: 1px solid #c8d8e0;
+    border-radius: 12px; padding: 4px 10px; font-size: 12px; margin: 4px 6px 0 0; }
+  .tag-chip span.remove { cursor: pointer; font-weight: bold; color: #7fa8bf; }
+  .tag-chip span.remove:hover { color: #c0392b; }
+  .tags-wrap { margin-top: 8px; }
+
+  .inline-add { display: flex; gap: 8px; margin-top: 8px; }
+  .inline-add input { flex: 1; }
+  .btn-small { padding: 7px 14px; font-size: 12px; background: #fff; border: 1px solid #7fa8bf; color: #46738d;
+    border-radius: 2px; cursor: pointer; }
+  .btn-small:hover { background: #eef4f7; }
+
+  .actions { margin-top: 30px; padding-top: 20px; }
+  .btn-primary { background: #46738d; color: #fff; border: none; padding: 10px 22px; font-size: 14px;
+    border-radius: 2px; cursor: pointer; }
+  .btn-primary:hover { background: #3a5f74; }
+  .btn-primary:disabled { background: #b6c7d0; cursor: not-allowed; }
+  .btn-secondary { background: #fff; border: 1px solid #ccc; color: #555; padding: 10px 22px; font-size: 14px;
+    border-radius: 2px; cursor: pointer; margin-left: 10px; }
+
+  #result { margin-top: 24px; padding: 14px; background: #f6f9fa; border: 1px solid #dde8ed; border-radius: 3px;
+    font-size: 13px; white-space: pre-wrap; display: none; font-family: monospace; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>BigBasket Administration</h1>
+  <div class="user-tools">
+    WELCOME, <b>TANISHA</b>. <a href="#">VIEW SITE</a> / <a href="#">CHANGE PASSWORD</a> / <a href="#">LOG OUT</a>
+  </div>
+</div>
+
+<div class="breadcrumbs">
+  <a href="#">Home</a> &rsaquo; <a href="#">Marketeer</a> &rsaquo; <a href="#">Manufacturers</a> &rsaquo;
+  <span class="current">Add Ad-hoc Fields</span>
+</div>
+
+<div class="content">
+  <h2>Add Ad-hoc Fields</h2>
+
+  <form id="tagForm" novalidate>
+
+    <div class="field-row">
+      <div class="field-label">ID:</div>
+      <div class="field-body">
+        <input type="text" id="id" placeholder="Enter ID" required>
+        <div class="help-text">Manufacturer ID to look up.</div>
+        <div class="err" id="err-id">ID is required.</div>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-label">Marketing Company:</div>
+      <div class="field-body">
+        <input type="text" id="marketingCompany" placeholder="Auto-filled from ID" disabled>
+        <div class="help-text">Auto-populated based on ID lookup.</div>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-label">Type:</div>
+      <div class="field-body">
+        <select id="typeSelect"></select>
+        <div class="inline-add">
+          <button type="button" class="btn-small" onclick="addTypeTag()">+ Add selected</button>
+          <input type="text" id="newTypeInput" placeholder="Create new tag">
+          <button type="button" class="btn-small" onclick="addOption('typeSelect', 'newTypeInput')">+ Create</button>
+        </div>
+        <div class="tags-wrap" id="typeTags"></div>
+        <div class="help-text">Multi-select. Choose one or more, or create a new tag.</div>
+        <div class="err" id="err-type">At least one Type tag is required.</div>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-label">VM (Vendor Manager):</div>
+      <div class="field-body">
+        <input type="email" id="vm" placeholder="Enter Email ID" required>
+        <div class="help-text">Email address of the Vendor Manager.</div>
+        <div class="err" id="err-vm">Enter a valid email.</div>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-label">CH (Category Head):</div>
+      <div class="field-body">
+        <input type="email" id="ch" placeholder="Enter Email ID" required>
+        <div class="help-text">Email address of the Category Head.</div>
+        <div class="err" id="err-ch">Enter a valid email.</div>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-label">Ad SPOC:</div>
+      <div class="field-body">
+        <input type="email" id="adSpoc" placeholder="Enter Email ID" required>
+        <div class="help-text">Email address of the Ad SPOC.</div>
+        <div class="err" id="err-adSpoc">Enter a valid email.</div>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-label">Visibility Booking:</div>
+      <div class="field-body">
+        <select id="visibilityBooking" required></select>
+        <div class="inline-add">
+          <input type="text" id="newVBInput" placeholder="Create new tag">
+          <button type="button" class="btn-small" onclick="addOption('visibilityBooking', 'newVBInput')">+ Create</button>
+        </div>
+        <div class="help-text">Single select.</div>
+        <div class="err" id="err-visibilityBooking">Visibility Booking is required.</div>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-label">Visibility Type:</div>
+      <div class="field-body">
+        <select id="visibilityType" required></select>
+        <div class="inline-add">
+          <input type="text" id="newVTInput" placeholder="Create new tag">
+          <button type="button" class="btn-small" onclick="addOption('visibilityType', 'newVTInput')">+ Create</button>
+        </div>
+        <div class="help-text">Single select.</div>
+        <div class="err" id="err-visibilityType">Visibility Type is required.</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="submit" id="submitBtn" class="btn-primary">Save</button>
+      <button type="button" id="clearBtn" class="btn-secondary">Clear</button>
+    </div>
+  </form>
+
+  <div id="result"></div>
+</div>
+
+<script>
+const options = {
+  typeSelect: ["D2C","Top 5","Top 10","Top 15","Top 20","Top 25","Top 50","Top 100","Greater 100"],
+  visibilityBooking: ["BI Accelerate","BI Growth","BB Advantage","BB Category","BI Connect"],
+  visibilityType: ["RO Based","Debit Based"]
+};
+
+const mockLookup = { "M001": "Acme Foods Pvt Ltd", "M002": "Sunrise Snacks Co." };
+
+function populateSelect(id) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = '<option value="">-- Select --</option>' +
+    options[id].map(o => `<option value="${o}">${o}</option>`).join('');
+}
+['typeSelect','visibilityBooking','visibilityType'].forEach(populateSelect);
+
+let selectedTypes = [];
+
+function renderTypeTags() {
+  const container = document.getElementById('typeTags');
+  container.innerHTML = selectedTypes.map(t =>
+    `<span class="tag-chip">${t} <span class="remove" onclick="removeTypeTag('${t}')">&times;</span></span>`
+  ).join('');
+  updateSubmitState();
+}
+
+function addTypeTag() {
+  const sel = document.getElementById('typeSelect');
+  const val = sel.value;
+  if (!val || selectedTypes.includes(val)) return;
+  selectedTypes.push(val);
+  renderTypeTags();
+  sel.value = '';
+}
+
+function removeTypeTag(val) {
+  selectedTypes = selectedTypes.filter(t => t !== val);
+  renderTypeTags();
+}
+
+function addOption(selectId, inputId) {
+  const input = document.getElementById(inputId);
+  const val = input.value.trim();
+  if (!val) return;
+  if (!options[selectId].includes(val)) options[selectId].push(val);
+  populateSelect(selectId);
+  input.value = '';
+  if (selectId === 'typeSelect') {
+    if (!selectedTypes.includes(val)) selectedTypes.push(val);
+    renderTypeTags();
+  } else {
+    document.getElementById(selectId).value = val;
+  }
+}
+
+document.getElementById('id').addEventListener('input', function() {
+  const mc = document.getElementById('marketingCompany');
+  mc.value = mockLookup[this.value.trim()] || (this.value.trim() ? '(no match found - mock lookup)' : '');
+});
+
+function isValidEmail(v) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+}
+
+function validateField(id, type) {
+  const el = document.getElementById(id);
+  const errEl = document.getElementById('err-' + id);
+  let valid = true;
+  if (type === 'required') valid = el.value.trim().length > 0;
+  if (type === 'email') valid = isValidEmail(el.value.trim());
+  errEl.style.display = valid ? 'none' : 'block';
+  el.style.borderColor = valid ? '#ccc' : '#c0392b';
+  return valid;
+}
+
+const fields = [
+  ['id','required'], ['vm','email'],
+  ['ch','email'], ['adSpoc','email'],
+  ['visibilityBooking','required'], ['visibilityType','required']
+];
+
+document.getElementById('tagForm').addEventListener('input', updateSubmitState);
+function updateSubmitState() {
+  const allValid = fields.every(([id, type]) => {
+    const el = document.getElementById(id);
+    return type === 'email' ? isValidEmail(el.value.trim()) : el.value.trim().length > 0;
+  }) && selectedTypes.length > 0;
+  document.getElementById('submitBtn').disabled = !allValid;
+}
+updateSubmitState();
+
+document.getElementById('tagForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  let allValid = true;
+  fields.forEach(([id, type]) => { if (!validateField(id, type)) allValid = false; });
+  const typeErr = document.getElementById('err-type');
+  if (selectedTypes.length === 0) { typeErr.style.display = 'block'; allValid = false; }
+  else { typeErr.style.display = 'none'; }
+  if (!allValid) return;
+
+  const data = {
+    id: document.getElementById('id').value.trim(),
+    marketingCompany: document.getElementById('marketingCompany').value.trim(),
+    types: selectedTypes,
+    vm: document.getElementById('vm').value.trim(),
+    ch: document.getElementById('ch').value.trim(),
+    adSpoc: document.getElementById('adSpoc').value.trim(),
+    visibilityBooking: document.getElementById('visibilityBooking').value,
+    visibilityType: document.getElementById('visibilityType').value
+  };
+  const result = document.getElementById('result');
+  result.style.display = 'block';
+  result.textContent = "POST payload (mock):\n" + JSON.stringify(data, null, 2);
+});
+
+document.getElementById('clearBtn').addEventListener('click', function() {
+  document.getElementById('tagForm').reset();
+  document.getElementById('marketingCompany').value = '';
+  document.getElementById('result').style.display = 'none';
+  selectedTypes = [];
+  renderTypeTags();
+  fields.forEach(([id]) => {
+    document.getElementById('err-' + id).style.display = 'none';
+    document.getElementById(id).style.borderColor = '#ccc';
+  });
+  document.getElementById('err-type').style.display = 'none';
+  updateSubmitState();
+});
+</script>
+
+</body>
+</html>
